@@ -1,0 +1,39 @@
+name: Compilar HangUpCall
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v6
+
+      - name: Instalar MinGW-w64 (32 bits)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-i686 binutils-mingw-w64-i686
+
+      - name: Compilar
+        run: |
+          set -euo pipefail
+          for f in HangUpCall.cpp core.h; do
+            if [ ! -f "$f" ]; then echo "::error::Falta o arquivo $f na raiz do repositorio"; exit 1; fi
+          done
+          mkdir -p out
+          i686-w64-mingw32-g++ -std=c++17 -O2 -Wall -shared -static -static-libgcc -static-libstdc++ \
+            -o out/HangUpCall.asi HangUpCall.cpp -s
+          i686-w64-mingw32-objdump -p out/HangUpCall.asi | grep -E "file format|DLL Name"
+
+      - name: Enviar o plugin compilado
+        uses: actions/upload-artifact@v7
+        with:
+          name: HangUpCall
+          path: out/HangUpCall.asi
+          if-no-files-found: error
